@@ -6,10 +6,14 @@
     (modulesPath + "/installer/sd-card/sd-image-aarch64.nix")
   ];
 
+  # Nixpkgs removed `linuxPackages_rpi4` on 2026-09-18 and `nixos-hardware`
+  # builds the vendor RPi kernel directly (uncached on cache.nixos.org).
+  # Use the mainline NixOS kernel, which has full BCM2711/Pi 4 headless
+  # support and is binary-cached (including ZFS modules) on cache.nixos.org.
+  boot.kernelPackages = pkgs.linuxPackages;
+
   # `sd-image-aarch64.nix` enables `hardware.enableAllHardware`, which pulls in a
-  # broad set of initrd modules. The Raspberry Pi kernel package doesn't ship
-  # every possible module (e.g. `dw-hdmi`), so allow missing modules to avoid
-  # failing the image build.
+  # broad set of initrd modules. Allow missing modules to avoid failing builds.
   boot.initrd.allowMissingModules = true;
 
   # Quality-of-life for headless boot

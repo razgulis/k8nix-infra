@@ -37,18 +37,6 @@
 
   security.sudo.wheelNeedsPassword = false;
 
-  # Headless images: Home Manager 25.05 expects `pkgs.libsForQt5.fcitx5-with-addons`,
-  # but newer nixpkgs moved it. Provide a tiny stub package so evaluation works
-  # without pulling a full GUI/input-method stack into the image.
-  nixpkgs.overlays = [
-    (final: prev: {
-      libsForQt5 = prev.libsForQt5 // {
-        fcitx5-with-addons =
-          prev.runCommand "fcitx5-with-addons-stub" { } "mkdir -p $out";
-      };
-    })
-  ];
-
   home-manager = {
     useGlobalPkgs = true;
     useUserPackages = true;
@@ -62,9 +50,11 @@
 
       programs.git = {
         enable = true;
-        userName = "Sergei Razgulin";
-        userEmail = "sergei.razgulin@gmail.com";
-        extraConfig = {
+        settings = {
+          user = {
+            name = "Sergei Razgulin";
+            email = "sergei.razgulin@gmail.com";
+          };
           core.editor = "vim";
           merge.tool = "vimdiff";
           merge.conflictstyle = "diff3";

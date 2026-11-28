@@ -10,10 +10,6 @@ let
     "pi-worker-4"  = "192.168.1.204";
     "r630-storage" = "192.168.1.205";
   };
-
-  # Prefer the master name; it will be in /etc/hosts via extraHosts.
-  masterName = "pi-master-1";
-  masterIP   = nodes.${masterName};
 in
 {
   # Prefer networkd on servers
@@ -32,8 +28,8 @@ in
     networkConfig.MulticastDNS = "yes";
     address = [ "${nodes.${config.networking.hostName}}/24" ];
     gateway = [ "192.168.1.1" ];
-    # Prefer the cluster DNS (Blocky) when available, but fall back to the gateway.
-    dns = [ masterIP "192.168.1.1" ];
+    # Prefer the HA cluster DNS pair (Blocky on pi-master-1 + pi-worker-1).
+    dns = lib.mkDefault [ nodes."pi-master-1" nodes."pi-worker-1" ];
   };
 
   # Simple name resolution without depending on LAN DNS

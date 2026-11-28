@@ -124,8 +124,10 @@ The script exits non-zero on failures so it can be used in automation.
 - Nodes advertise `*.local` via mDNS (e.g. `pi-master-1.local`) and can be reached by name on clients that support mDNS.
 
 ## DNS (Blocky)
-- `pi-master-1` runs `blocky` and listens on port `53` (TCP/UDP).
-- The `systemd-resolved` DNS stub listener is disabled on the master so Blocky can bind to `:53`.
+- `pi-master-1` (`192.168.1.200`) and `pi-worker-1` (`192.168.1.201`) both run `blocky` in an HA pair on port `53` (TCP/UDP).
+- The `systemd-resolved` DNS stub listener is disabled on Blocky hosts so Blocky can bind to `:53`; each Blocky host fails over to its peer rather than the gateway.
+- Configured with encrypted DoT/DoH upstreams (Cloudflare + Quad9), DNSSEC validation, DNS rebinding protection, per-client rate limiting, on-disk blocklist caching (`/var/cache/blocky/lists`), and Prometheus metrics on `:4000` (restricted to cluster nodes/pods).
+- Point your LAN router/DHCP primary and secondary DNS to `192.168.1.200` and `192.168.1.201` for seamless failover.
 
 ## Cluster bootstrap notes
 - The k3s token is read from `/etc/k3s/token`.

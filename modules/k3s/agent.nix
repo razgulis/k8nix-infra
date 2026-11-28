@@ -18,6 +18,8 @@ in
 
   services.k3s = {
     enable = true;
+    # Pin the k3s minor series so flake.lock updates don't skip Kubernetes minor versions.
+    package = lib.mkDefault pkgs.k3s_1_34;
     role = "agent";
 
     serverAddr = "https://pi-master-1:6443";

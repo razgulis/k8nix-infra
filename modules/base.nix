@@ -31,6 +31,7 @@
     openssh.authorizedKeys.keys = [
       "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOW8xWUfi/PtattP6DK+kQ74ynKikXPWx+OPkPN73ROG sergei.razgulin@gmail.com"
       "sk-ssh-ed25519@openssh.com AAAAGnNrLXNzaC1lZDI1NTE5QG9wZW5zc2guY29tAAAAIOPlUfZEZKZzZOnROBmYiYsVONPqG/hIU3Tjf3rM1fxjAAAAEXNzaDprOG5peC1jbHVzdGVy sergei@tortuga"
+      "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIBTxQODWitEW1K14Y3j4AeHWSH1BJr1D5bB6Fu35xy/J k8nix-agent@sergeir-mac-0"
     ];
   };
 

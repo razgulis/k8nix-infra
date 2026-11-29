@@ -15,13 +15,24 @@
     sounds.enable = false;
   };
 
-  services.resolved.settings.Resolve.MulticastDNS = "yes";
+  services.resolved.settings.Resolve = {
+    MulticastDNS = "yes";
+    LLMNR = "no";
+  };
 
   services.openssh.enable = true;
   services.openssh.settings = {
     PasswordAuthentication = false;
     KbdInteractiveAuthentication = false;
     PermitRootLogin = "no";
+    AllowUsers = [ "admin" ];
+    MaxAuthTries = 3;
+    LoginGraceTime = 30;
+    X11Forwarding = false;
+    AllowAgentForwarding = false;
+    AllowTcpForwarding = "local";
+    ClientAliveInterval = 300;
+    ClientAliveCountMax = 2;
   };
 
   users.users.admin = {

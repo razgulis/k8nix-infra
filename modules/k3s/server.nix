@@ -2,6 +2,14 @@
 
 let
   hasK3sTokenSecret = builtins.pathExists ../../secrets/k3s-token.age;
+  clusterNodes = [
+    "192.168.1.200"
+    "192.168.1.201"
+    "192.168.1.202"
+    "192.168.1.203"
+    "192.168.1.204"
+    "192.168.1.205"
+  ];
 in
 {
   warnings =
@@ -19,7 +27,8 @@ in
 
     # Optional opinionated defaults
     extraFlags = lib.concatStringsSep " " [
-      "--write-kubeconfig-mode=0644"
+      "--write-kubeconfig-mode=0640"
+      "--write-kubeconfig-group=wheel"
       "--disable=traefik"
       "--disable=servicelb"
       "--flannel-backend=vxlan"
@@ -27,8 +36,24 @@ in
     ];
   };
 
-  # Keep bootstrap convenience when no encrypted token exists.
-  systemd.tmpfiles.rules = (lib.optionals (!hasK3sTokenSecret) [
+  # Restrict control-plane ports to the server node only:
+  # - 6443 (kube-apiserver): home LAN (nodes + admin workstations) and pod CIDR
+  # - 2379/2380 (etcd): cluster nodes only
+  networking.firewall.extraCommands =
+    ''
+      iptables -A nixos-fw -p tcp -s 192.168.1.0/24 --dport 6443 -j nixos-fw-accept
+      iptables -A nixos-fw -p tcp -s 10.42.0.0/16 --dport 6443 -j nixos-fw-accept
+    ''
+    + lib.concatMapStringsSep "\n" (src: ''
+      iptables -A nixos-fw -p tcp -s ${src} --dport 2379 -j nixos-fw-accept
+      iptables -A nixos-fw -p tcp -s ${src} --dport 2380 -j nixos-fw-accept
+    '') clusterNodes;
+
+  # Keep bootstrap convenience when no encrypted token exists, and clean up any
+  # stale placeholder token once agenix is active.
+  systemd.tmpfiles.rules = (if hasK3sTokenSecret then [
+    "r /etc/k3s/token - - - - -"
+  ] else [
     "f /etc/k3s/token 0600 root root - CHANGEME_SUPER_SECRET_TOKEN"
   ]) ++ [
     "d /var/lib/rancher/k3s/server/manifests 0755 root root - -"

@@ -33,7 +33,9 @@ in
     extraFlags = lib.mkDefault "--node-label=k8nix.io/role=worker";
   };
 
-  systemd.tmpfiles.rules = (lib.optionals (!hasK3sTokenSecret) [
+  systemd.tmpfiles.rules = (if hasK3sTokenSecret then [
+    "r /etc/k3s/token - - - - -"
+  ] else [
     "f /etc/k3s/token 0600 root root - CHANGEME_SUPER_SECRET_TOKEN"
   ]) ++ lib.optionals hasReadOnlyKubeconfigSecret [
     "d /home/admin/.kube 0700 admin users - -"

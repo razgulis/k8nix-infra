@@ -46,8 +46,16 @@ in
       spec:
         repo: https://metallb.github.io/metallb
         chart: metallb
+        version: "0.16.2"
         targetNamespace: metallb-system
         createNamespace: true
+        valuesContent: |-
+          # Cluster uses L2Advertisement only; disable unused BGP/FRR DaemonSet.
+          frrk8s:
+            enabled: false
+          speaker:
+            frr:
+              enabled: false
     '';
 
     environment.etc."k3s/ingress-nginx.yaml".text = ''
@@ -59,6 +67,7 @@ in
       spec:
         repo: https://kubernetes.github.io/ingress-nginx
         chart: ingress-nginx
+        version: "4.15.1"
         targetNamespace: ingress-nginx
         createNamespace: true
         valuesContent: |-

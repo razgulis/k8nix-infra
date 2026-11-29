@@ -17,6 +17,7 @@
     spec:
       repo: https://openebs.github.io/openebs
       chart: openebs
+      version: "4.6.2"
       targetNamespace: openebs
       createNamespace: true
       valuesContent: |-
@@ -42,6 +43,10 @@
             # Without this, the chart falls back to `zfs` in PATH inside a
             # chroot, which fails and reports zero storage capacity.
             bin: /run/current-system/sw/bin/zfs
+          # Only schedule the privileged ZFS node CSI DaemonSet on storage nodes.
+          zfsNode:
+            nodeSelector:
+              k8nix.io/storage: "true"
     ---
     apiVersion: storage.k8s.io/v1
     kind: StorageClass

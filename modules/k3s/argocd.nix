@@ -16,11 +16,19 @@ let
       ++ (map (repo: "  - ${builtins.toJSON repo}") cfg.allowedSourceRepos)
       ++ [
         "  destinations:"
-        "  - namespace: \"*\""
+        "  - namespace: ${cfg.namespace}"
+        "    server: https://kubernetes.default.svc"
+        "  - namespace: monitoring"
+        "    server: https://kubernetes.default.svc"
+        "  - namespace: ai-data"
+        "    server: https://kubernetes.default.svc"
+        "  - namespace: default"
         "    server: https://kubernetes.default.svc"
         "  clusterResourceWhitelist:"
-        "  - group: \"*\""
-        "    kind: \"*\""
+        "  - group: \"\""
+        "    kind: Namespace"
+        "  - group: \"\""
+        "    kind: PersistentVolume"
         "---"
         "apiVersion: argoproj.io/v1alpha1"
         "kind: Application"
@@ -111,6 +119,15 @@ in
     ];
 
     environment.etc."k3s/argocd.yaml".text = ''
+      apiVersion: v1
+      kind: Namespace
+      metadata:
+        name: ${cfg.namespace}
+        labels:
+          pod-security.kubernetes.io/enforce: baseline
+          pod-security.kubernetes.io/audit: restricted
+          pod-security.kubernetes.io/warn: restricted
+      ---
       apiVersion: helm.cattle.io/v1
       kind: HelmChart
       metadata:
@@ -119,15 +136,65 @@ in
       spec:
         repo: https://argoproj.github.io/argo-helm
         chart: argo-cd
+        version: "10.20.0"
         targetNamespace: ${cfg.namespace}
         createNamespace: true
         valuesContent: |-
+          # Keep GitOps control plane on Pi workers so it stays online when r630-storage is off.
+          global:
+            nodeSelector:
+              k8nix.io/role: worker
           configs:
             params:
               server.insecure: true
           server:
             service:
               type: ClusterIP
+      ---
+      apiVersion: networking.k8s.io/v1
+      kind: NetworkPolicy
+      metadata:
+        name: default-deny-ingress
+        namespace: ${cfg.namespace}
+      spec:
+        podSelector: {}
+        policyTypes:
+        - Ingress
+      ---
+      apiVersion: networking.k8s.io/v1
+      kind: NetworkPolicy
+      metadata:
+        name: allow-argocd-internal
+        namespace: ${cfg.namespace}
+      spec:
+        podSelector: {}
+        policyTypes:
+        - Ingress
+        ingress:
+        - from:
+          - podSelector: {}
+      ---
+      apiVersion: networking.k8s.io/v1
+      kind: NetworkPolicy
+      metadata:
+        name: allow-argocd-server-ingress
+        namespace: ${cfg.namespace}
+      spec:
+        podSelector:
+          matchLabels:
+            app.kubernetes.io/component: server
+        policyTypes:
+        - Ingress
+        ingress:
+        - from:
+          - namespaceSelector:
+              matchLabels:
+                kubernetes.io/metadata.name: ingress-nginx
+          ports:
+          - protocol: TCP
+            port: 8080
+          - protocol: TCP
+            port: 8443
     '';
 
     environment.etc."k3s/argocd-bootstrap.yaml".text = bootstrapManifest;

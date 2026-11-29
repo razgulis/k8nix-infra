@@ -144,7 +144,7 @@ for node in "${NODES[@]}"; do
     continue
   fi
 
-  ssh -o BatchMode=yes -o StrictHostKeyChecking=no "${SSH_USER}@${node}" \
+  ssh -o BatchMode=yes -o StrictHostKeyChecking=accept-new "${SSH_USER}@${node}" \
     "bash -s -- '$node' '$REPO_DIR' '$NO_PULL' '$BRANCH' '$DISCARD_LOCAL_CHANGES'" <<< "$REMOTE_SCRIPT"
 done
 

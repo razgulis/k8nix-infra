@@ -9,6 +9,15 @@
   ];
 
   environment.etc."k3s/vault.yaml".text = ''
+    apiVersion: v1
+    kind: Namespace
+    metadata:
+      name: vault
+      labels:
+        pod-security.kubernetes.io/enforce: baseline
+        pod-security.kubernetes.io/audit: restricted
+        pod-security.kubernetes.io/warn: restricted
+    ---
     apiVersion: helm.cattle.io/v1
     kind: HelmChart
     metadata:
@@ -17,6 +26,7 @@
     spec:
       repo: https://helm.releases.hashicorp.com
       chart: vault
+      version: "0.34.1"
       targetNamespace: vault
       createNamespace: true
       valuesContent: |-
@@ -44,5 +54,45 @@
             storageClass: zfs-reliable
         ui:
           enabled: true
+    ---
+    apiVersion: networking.k8s.io/v1
+    kind: NetworkPolicy
+    metadata:
+      name: default-deny-ingress
+      namespace: vault
+    spec:
+      podSelector: {}
+      policyTypes:
+      - Ingress
+    ---
+    apiVersion: networking.k8s.io/v1
+    kind: NetworkPolicy
+    metadata:
+      name: allow-vault-ingress
+      namespace: vault
+    spec:
+      podSelector:
+        matchLabels:
+          app.kubernetes.io/name: vault
+      policyTypes:
+      - Ingress
+      ingress:
+      - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: external-secrets
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: monitoring
+        ports:
+        - protocol: TCP
+          port: 8200
+      - from:
+        - podSelector: {}
+        ports:
+        - protocol: TCP
+          port: 8200
+        - protocol: TCP
+          port: 8201
   '';
 }

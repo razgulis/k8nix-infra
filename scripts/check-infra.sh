@@ -452,7 +452,7 @@ check_node_versions() {
     if ! remote_line="$(
       "$SSH_BIN" \
         -o BatchMode=yes \
-        -o StrictHostKeyChecking=no \
+        -o StrictHostKeyChecking=accept-new \
         -o ConnectTimeout="$SSH_CONNECT_TIMEOUT" \
         "${SSH_USER}@${node}" \
         "bash -s -- '$REPO_DIR'" <<'EOF'

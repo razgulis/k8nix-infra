@@ -16,9 +16,21 @@
     spec:
       repo: https://charts.external-secrets.io
       chart: external-secrets
+      version: "2.15.0"
       targetNamespace: external-secrets
       createNamespace: true
       valuesContent: |-
         installCRDs: true
+        crds:
+          annotations:
+            "helm.sh/resource-policy": keep
+        nodeSelector:
+          k8nix.io/role: worker
+        webhook:
+          nodeSelector:
+            k8nix.io/role: worker
+        certController:
+          nodeSelector:
+            k8nix.io/role: worker
   '';
 }

@@ -10,6 +10,9 @@ let
     "pi-worker-4"  = "192.168.1.204";
     "r630-storage" = "192.168.1.205";
   };
+
+  clusterNodes = builtins.attrValues nodes;
+  clusterSources = clusterNodes ++ [ "10.42.0.0/16" ];
 in
 {
   # Prefer networkd on servers
@@ -39,27 +42,28 @@ in
   networking.firewall = {
     enable = true;
 
-    # Kubernetes / k3s common ports
+    # Only expose LAN-facing services globally; cluster-internal ports
+    # (kubelet, VXLAN, MetalLB memberlist, etcd, apiserver) are restricted by source IP.
     allowedTCPPorts = [
       22      # ssh
       80      # ingress HTTP
       443     # ingress HTTPS
-      6443    # kube-apiserver on server
-      7946    # MetalLB memberlist
-      10250   # kubelet
-      2379    # etcd (if using embedded etcd / server)
-      2380
+      30022   # GitLab SSH NodePort
     ];
 
     allowedUDPPorts = [
-      8472    # flannel VXLAN
-      7946    # MetalLB memberlist
       5353    # mDNS (hostname.local discovery)
     ];
 
-    # NodePort range (optional, but convenient on bare metal)
-    allowedTCPPortRanges = [
-      { from = 30000; to = 32767; }
-    ];
+    extraCommands =
+      (lib.concatMapStringsSep "\n" (src: ''
+        iptables -A nixos-fw -p tcp -s ${src} --dport 10250 -j nixos-fw-accept
+      '') clusterSources)
+      + "\n"
+      + (lib.concatMapStringsSep "\n" (src: ''
+        iptables -A nixos-fw -p udp -s ${src} --dport 8472 -j nixos-fw-accept
+        iptables -A nixos-fw -p tcp -s ${src} --dport 7946 -j nixos-fw-accept
+        iptables -A nixos-fw -p udp -s ${src} --dport 7946 -j nixos-fw-accept
+      '') clusterNodes);
   };
 }
